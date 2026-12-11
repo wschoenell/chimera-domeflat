@@ -20,9 +20,6 @@ pip install -U git+https://github.com/astroufsc/chimera-domeflat.git
 
 Add the following to your `chimera.config` file:
 
-
-
-
 ```yaml
 controllers:
     - name: domeflat
@@ -30,19 +27,29 @@ controllers:
       camera: /Camera/0
       filterwheel: /FilterWheel/0
       telescope: /Telescope/0
-      dome: /Dome/0
-      flat_alt: 89
+      dome: /Dome/0           # null for no dome
+      flat_alt: 89            # telescope position on the screen (degrees)
       flat_az: 78
       dome_az: 90
+      pier_side: null         # EAST or WEST to set it before the slew
       config_file: ~/.chimera/domeflats.json
 ```
 
-`config_file` maps each filter to `[lamp_location, exptime]`, e.g.:
+`config_file` maps each filter to `[lamp_location, exptime]`; `#` starts a comment:
 
 ```json
 {"R": ["/FlatLamp/lamp1", 10]}
 ```
 
+Each filter is exposed at its fixed `exptime`; nothing adjusts it to a target level.
+`get_flats(filter, n_flats=1, request=None)` puts the dome in stand mode at `dome_az`,
+slews the telescope, switches the lamp on, takes `n_flats` frames and switches the lamp
+off again, also after an error or `abort()`. It returns the number of frames taken.
+`request` is merged into the `ImageRequest` (the scheduler passes `binning`).
+
+To run it from the scheduler, point the scheduler's `autoflat` option at it
+(`autoflat: /AutoDomeFlat/domeflat`). The scheduler has one `autoflat` slot, so a
+scheduler drives either this controller or a sky-flat one, not both.
 
 ## Development
 
